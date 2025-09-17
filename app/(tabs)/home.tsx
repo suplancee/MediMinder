@@ -1,5 +1,5 @@
 import { LinearGradient } from "expo-linear-gradient";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   FlatList,
   Image,
@@ -12,36 +12,53 @@ import {
   View,
 } from "react-native";
 
-import FloatingChatHead from "../../components/ui/FloatingChatHead"; // ✅ Floating Chat Head
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import FloatingChatHead from "../../components/ui/FloatingChatHead";
+
+// ✅ Safe storage helper for mobile + web
+const storage = {
+  async getItem(key: string) {
+    if (Platform.OS === "web") return Promise.resolve(localStorage.getItem(key));
+    return AsyncStorage.getItem(key);
+  },
+  async setItem(key: string, value: string) {
+    if (Platform.OS === "web") {
+      localStorage.setItem(key, value);
+      return Promise.resolve();
+    }
+    return AsyncStorage.setItem(key, value);
+  },
+};
 
 const meds = [
-  {
-    id: "1",
-    time: "8:00 AM",
-    name: "Metformin",
-    dosage: "500mg",
-    image: require("../../assets/images/icon.jpg"),
-  },
-  {
-    id: "2",
-    time: "12:00 PM",
-    name: "Amlodipine",
-    dosage: "10mg",
-    image: require("../../assets/images/icon.jpg"),
-  },
-  {
-    id: "3",
-    time: "8:00 PM",
-    name: "Atorvastatin",
-    dosage: "20mg",
-    image: null,
-  },
+  { id: "1", time: "8:00 AM", name: "Metformin", dosage: "500mg", image: require("../../assets/images/icon.jpg") },
+  { id: "2", time: "12:00 PM", name: "Amlodipine", dosage: "10mg", image: require("../../assets/images/icon.jpg") },
+  { id: "3", time: "8:00 PM", name: "Atorvastatin", dosage: "20mg", image: null },
 ];
 
 export default function Home() {
   const [status, setStatus] = useState<{ [key: string]: string }>({});
   const [zoomImage, setZoomImage] = useState<any>(null);
   const [modalVisible, setModalVisible] = useState(false);
+
+  // ✅ Chat head toggle state
+  const [showChatHead, setShowChatHead] = useState(true);
+
+  useEffect(() => {
+    // Load saved chat head preference
+    (async () => {
+      const saved = await storage.getItem("chatHeadEnabled");
+      if (saved !== null) setShowChatHead(saved === "true");
+    })();
+
+    // Listen for changes while app is running
+    const interval = setInterval(async () => {
+      const saved = await storage.getItem("chatHeadEnabled");
+      if (saved !== null) setShowChatHead(saved === "true");
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, []);
 
   const handlePress = (id: string) => {
     setStatus((prev) => {
@@ -110,11 +127,7 @@ export default function Home() {
       />
 
       {/* Zoom Modal */}
-      <Modal
-        visible={modalVisible}
-        transparent={true}
-        onRequestClose={() => setModalVisible(false)}
-      >
+      <Modal visible={modalVisible} transparent onRequestClose={() => setModalVisible(false)}>
         <TouchableWithoutFeedback onPress={() => setModalVisible(false)}>
           <View style={styles.modalContainer}>
             {zoomImage && <Image source={zoomImage} style={styles.zoomedImage} />}
@@ -122,8 +135,8 @@ export default function Home() {
         </TouchableWithoutFeedback>
       </Modal>
 
-      {/* Floating Chat Head */}
-      <FloatingChatHead /> {/* ✅ Works with web & mobile using .env */}
+      {/* ✅ Floating Chat Head (only if enabled) */}
+      {showChatHead && <FloatingChatHead />}
     </LinearGradient>
   );
 }
@@ -165,10 +178,7 @@ const styles = StyleSheet.create({
     color: "#764ba2",
     fontWeight: "bold",
   },
-  medicationInfo: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
+  medicationInfo: { flexDirection: "row", alignItems: "center" },
   medicationImage: {
     width: 60,
     height: 60,
@@ -185,12 +195,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
-  placeholderText: {
-    fontSize: 24,
-  },
-  medicationDetails: {
-    flex: 1,
-  },
+  placeholderText: { fontSize: 24 },
+  medicationDetails: { flex: 1 },
   name: {
     fontSize: 22,
     fontFamily: "SpaceMono",
@@ -214,24 +220,14 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     color: "#fff",
   },
-  takeNow: {
-    backgroundColor: "#667eea",
-  },
-  taken: {
-    backgroundColor: "#28a745",
-  },
-  missed: {
-    backgroundColor: "#dc3545",
-  },
+  takeNow: { backgroundColor: "#667eea" },
+  taken: { backgroundColor: "#28a745" },
+  missed: { backgroundColor: "#dc3545" },
   modalContainer: {
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
     backgroundColor: "rgba(0, 0, 0, 0.8)",
   },
-  zoomedImage: {
-    width: "90%",
-    height: "70%",
-    resizeMode: "contain",
-  },
+  zoomedImage: { width: "90%", height: "70%", resizeMode: "contain" },
 });

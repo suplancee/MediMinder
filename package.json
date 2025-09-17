@@ -9,7 +9,7 @@
     "web": "expo start --web",
     "reset-project": "node ./scripts/reset-project.js",
     "lint": "expo lint",
-    "server": "node server.js", 
+    "server": "node server.js",
     "dev": "concurrently \"npm run server\" \"npm run start\""
   },
   "dependencies": {
@@ -69,8 +69,13 @@
     "concurrently": "^9.1.0",
     "eslint": "^9.25.0",
     "eslint-config-expo": "~9.2.0",
+    "nodemon": "^3.1.10",
     "typescript": "~5.8.3"
   },
   "private": true,
-  "type": "module"
+  "type": "module",
+  "description": "This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).",
+  "keywords": [],
+  "author": "",
+  "license": "ISC"
 }
